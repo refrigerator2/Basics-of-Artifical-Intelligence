@@ -25,14 +25,15 @@ def training(weights, x, y, alpha):
     return cur_x
 
 
-def neural_network(weights, x, y, alpha):
+def neural_network(weights, x, y, alpha, epoch):
     if len(x) != len(y):
         print("Len mismatch x and y")
         return 0
     cur_x = x
     cur_w = weights
-    for j in range(1000):
+    for j in range(epoch):
         print("Epoch ", j)
+        epoch_error = 0
         for i in range(len(x)):
             x_len = len(x[i])
             _, weights_cols = cur_w.shape
@@ -44,8 +45,10 @@ def neural_network(weights, x, y, alpha):
             print("Output:\n", cur_x)
             print("Weights:\n", cur_w)
             print("Error: ", e)
+            epoch_error += e
+        print("epoch_error: ", epoch_error)
         print("-----------------------------------------------------")
-    return cur_x
+    return cur_w
 
 
 def main():
@@ -86,7 +89,39 @@ def main():
             [-0.3, 0.5, 0.1],
         ]
     )
-    neural_network(W22, x22, y22, 0.01)
+    neural_network(W22, x22, y22, 0.1, 10)
+    print("task3")
+
+    W32 = np.array(
+        [
+            [0.1, 0.1, -0.3],
+            [0.1, 0.2, 0.0],
+            [
+                0.0,
+                0.7,
+                0.1,
+            ],
+            [0.2, 0.4, 0.0],
+        ]
+    )
+    x32 = np.loadtxt("training_colors.txt")
+    x32 = x32[:, :3]
+    y32 = np.loadtxt("training_colors.txt")
+    for i in y32:
+        id = int(i[3]) - 1
+        i[::] = 0
+        i[id] = 1
+    print(y32)
+    res = neural_network(W32, x32, y32, 0.01, 8)
+    test = np.loadtxt("test_colors.txt")
+    correct = 0
+    for i in range(len(test)):
+        output = res @ test[i, :3]
+        predicted = np.argmax(output) + 1
+        if predicted == test[i, 3]:
+            correct += 1
+
+    print("Accuracy:", correct / len(test) * 100, "%")
     return 0
 
 
