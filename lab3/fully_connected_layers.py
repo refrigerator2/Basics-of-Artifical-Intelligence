@@ -2,12 +2,12 @@ import numpy as np
 
 
 class FullyConnectedLayers:
-    def __init__(self, alpha=0.01) -> None:
+    def __init__(self, alpha=0.01, dp=1.0) -> None:
         self.weights = []
         self.input_size = None
         self.activations = []
         self.alpha = alpha
-        pass
+        self.dropout_percent = dp
 
     def relu(self, x):
         return np.maximum(x, 0)
@@ -16,29 +16,25 @@ class FullyConnectedLayers:
         return (x > 0).astype(float)
 
     def predict(self, input_vec):
-        if not self.weights:
-            return input_vec
         current_input = input_vec
-        for i in range(self.weights.__len__()):
+        for i in range(len(self.weights)):
             w = self.weights[i]
             if w.shape[1] != current_input.shape[0]:
                 print("Couldn't do this operation: dimensions mismatch")
                 return 0
             current_input = w @ current_input
-            if i != self.weights.__len__() - 1:
+            if i != len(self.weights) - 1:
                 current_input = self.relu(current_input)
         return current_input
 
     def predict_matrix(self, input_mat):
         for i, x in enumerate(input_mat):
-            res = self.predict(x)
-            print(f"Seria: {i + 1}\n{res}")
+            print(f"Seria: {i + 1}\n{self.predict(x)}")
 
     def fit(self, input_vec, expected_vec):
         activations = [input_vec]
         cur = input_vec
         last = len(self.weights) - 1
-
         for i, w in enumerate(self.weights):
             cur = w @ cur
             if i != last:
@@ -59,21 +55,39 @@ class FullyConnectedLayers:
 
         return output
 
-    def train(self, input_mat, expected_mat, epochs=50, show_epochs=(1, 50)):
+    def train(
+        self,
+        input_mat,
+        expected_mat,
+        epochs=50,
+        print_every=10,
+        x_test=None,
+        labels_test=None,
+    ):
         if len(input_mat) != len(expected_mat):
             print("Len mismatch x and y")
             return
-        for epoch in range(1, epochs + 1):
+        n = len(input_mat)
+        for epoch in range(epochs):
             epoch_error = 0.0
-            outputs = []
-            for i in range(len(input_mat)):
+            train_correct = 0
+            for i in range(n):
                 out = self.fit(input_mat[i], expected_mat[i])
-                outputs.append(out)
                 epoch_error += np.sum((out - expected_mat[i]) ** 2)
-            if epoch in show_epochs:
-                print(f"Epoch {epoch}, error: {epoch_error}")
-                for i, out in enumerate(outputs):
-                    print(f"  Seria {i + 1}: {out}")
+                if np.argmax(out) == np.argmax(expected_mat[i]):
+                    train_correct += 1
+            if epoch % print_every == 0 or epoch == epochs - 1:
+                line = f"Iter: {epoch} Error: {epoch_error / n:.6g}"
+                if x_test is not None:
+                    test_correct = 0
+                    for j in range(len(x_test)):
+                        if np.argmax(self.predict(x_test[j])) == labels_test[j]:
+                            test_correct += 1
+                    line += (
+                        f" Train Accuracy: {train_correct} - {train_correct / n * 100:.3g}%"
+                        f" Test Accuracy: {test_correct / len(x_test) * 100:.4g}"
+                    )
+                print(line)
 
     def load_weights(self, file_name):
         data = np.load(file_name)
@@ -93,7 +107,6 @@ class FullyConnectedLayers:
         if self.input_size is None:
             self.input_size = n
             return
-
         n_prev = self.weights[-1].shape[0] if self.weights else self.input_size
         low, high = weight_range
         self.weights.append(np.random.uniform(low, high, size=(n, n_prev)))
