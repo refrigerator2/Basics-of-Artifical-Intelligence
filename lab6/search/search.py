@@ -129,68 +129,69 @@ def depthFirstSearch(problem: SearchProblem):
     return final_list
 
 
-def bfs_helper(problem, queue: util.Queue, visited, path):
-    elem = queue.pop()
-    if problem.isGoalState(elem):
-        return path
-    successors = problem.getSuccessors(elem)
-    if len(successors) == 0:
-        return []
-    for s in successors:
-        if s[0] in visited:
-            continue
-        else:
-            queue.push(s[0])
-
-    for s in successors:
-        if s[0] in visited:
-            continue
-        visited.append(s[0])
-        path_clone = path.copy()
-        path_clone.append(s[1])
-        res = bfs_helper(problem, queue, visited, path_clone)
-        if len(res) != 0:
-            return res
-
-    return []
-
-
 def breadthFirstSearch(problem: SearchProblem):
     """Search the shallowest nodes in the search tree first."""
     "*** YOUR CODE HERE ***"
     queue = util.Queue()
     queue.push(problem.getStartState())
-    path = []
-    path_helper = {}
+    path = {problem.getStartState(): []}
     visited = [problem.getStartState()]
     while True:
+        if queue.isEmpty():
+            return []
         elem = queue.pop()
         if problem.isGoalState(elem):
-            break
+            return path.get(elem)
         successors = problem.getSuccessors(elem)
         if len(successors) == 0:
-            path.remove()
             continue
         for s in successors:
             if s[0] in visited:
                 continue
             else:
+                path_temp = path.get(elem).copy()
                 queue.push(s[0])
-
-        for s in successors:
-            if s[0] in visited:
-                continue
-            visited.append(s[0])
-            path.append(s[1])
-            path_helper.push(s[0], s[1])
-
-    return path
+                visited.append(s[0])
+                path_temp.append(s[1])
+                path.update({s[0]: path_temp})
 
 
 def uniformCostSearch(problem: SearchProblem):
     """Search the node of least total cost first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    queue = util.PriorityQueue()
+    queue.push(problem.getStartState(), 0)
+    path = {problem.getStartState(): ([], 0.0)}
+    visited = []
+    while True:
+        if queue.isEmpty():
+            break
+        elem = queue.pop()
+        if elem in visited:
+            continue
+        visited.append(elem)
+        if problem.isGoalState(elem):
+            return path.get(elem)[0]
+        successors = problem.getSuccessors(elem)
+        if len(successors) == 0:
+            continue
+
+        for s in successors:
+            if s[0] in visited:
+                continue
+            else:
+                (temp, _) = path.get(elem)
+                path_temp = temp.copy()
+                path_temp.append(s[1])
+                (_, cost) = path.get(elem)
+                cost_temp = cost + s[2]
+                if path.get(s[0]) is not None:
+                    (s_path, s_cost) = path.get(s[0])
+                    if cost_temp >= s_cost:
+                        continue
+                queue.push(s[0], cost_temp)
+                path.update({s[0]: (path_temp, cost_temp)})
+    return []
 
 
 def nullHeuristic(state, problem=None):
@@ -204,7 +205,41 @@ def nullHeuristic(state, problem=None):
 def aStarSearch(problem: SearchProblem, heuristic=nullHeuristic):
     """Search the node that has the lowest combined cost and heuristic first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    queue = util.PriorityQueue()
+    queue.push(problem.getStartState(), 0)
+    path = {
+        problem.getStartState(): ([], 0.0 + heuristic(problem.getStartState(), problem))
+    }
+    visited = []
+    while True:
+        if queue.isEmpty():
+            break
+        elem = queue.pop()
+        if elem in visited:
+            continue
+        visited.append(elem)
+        if problem.isGoalState(elem):
+            return path.get(elem)[0]
+        successors = problem.getSuccessors(elem)
+        if len(successors) == 0:
+            continue
+
+        for s in successors:
+            if s[0] in visited:
+                continue
+            else:
+                (temp, _) = path.get(elem)
+                path_temp = temp.copy()
+                path_temp.append(s[1])
+                (_, cost) = path.get(elem)
+                cost_temp = cost + s[2]
+                if path.get(s[0]) is not None:
+                    (s_path, s_cost) = path.get(s[0])
+                    if cost_temp >= s_cost:
+                        continue
+                queue.push(s[0], cost_temp + heuristic(s[0], problem))
+                path.update({s[0]: (path_temp, cost_temp)})
+    return []
 
 
 # Abbreviations

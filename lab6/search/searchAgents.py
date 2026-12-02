@@ -344,14 +344,17 @@ class CornersProblem(search.SearchProblem):
         space)
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        start_pos = self.startingPosition
+        visited_corners = tuple(start_pos == corner for corner in self.corners)
+        return (start_pos, visited_corners)
 
     def isGoalState(self, state: Any):
         """
         Returns whether this search state is a goal state of the problem.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        _, visited_corners = state
+        return all(visited_corners)
 
     def getSuccessors(self, state: Any):
         """
@@ -365,12 +368,23 @@ class CornersProblem(search.SearchProblem):
         """
 
         successors = []
+        (x, y), visited_corners = state
         for action in [
             Directions.NORTH,
             Directions.SOUTH,
             Directions.EAST,
             Directions.WEST,
         ]:
+            dx, dy = Actions.directionToVector(action)
+            nextx, nexty = int(x + dx), int(y + dy)
+            hitsWall = self.walls[nextx][nexty]
+            if not hitsWall:
+                next_pos = (nextx, nexty)
+                next_visited = tuple(
+                    visited or (next_pos == corner)
+                    for visited, corner in zip(visited_corners, self.corners)
+                )
+                successors.append(((next_pos, next_visited), action, 1))
             # Add a successor state to the successor list if the action is legal
             # Here's a code snippet for figuring out whether a new position hits a wall:
             #   x,y = currentPosition
@@ -416,7 +430,17 @@ def cornersHeuristic(state: Any, problem: CornersProblem):
     walls = problem.walls  # These are the walls of the maze, as a Grid (game.py)
 
     "*** YOUR CODE HERE ***"
-    return 0  # Default to trivial solution
+    (x, y), visited_corners = state
+    unvisited_corners = []
+    for i in range(visited_corners):
+        if visited_corners[i]:
+            unvisited_corners.append(corners[i])
+    if not unvisited_corners:
+        return 0
+
+    return max(
+        util.manhattanDistance((x, y), corner) for corner in unvisited_corners
+    )  # Default to trivial solution
 
 
 class AStarCornersAgent(SearchAgent):
